@@ -7,7 +7,8 @@ RUN curl -fsSL https://mise.jdx.dev/rpm/mise.repo -o /etc/yum.repos.d/mise.repo 
     virt-manager qemu-kvm libvirt \
     podman-compose \
     sysprof traceroute htop \
-    ptyxis mise httpie gh && \
+    ptyxis mise httpie gh \
+    android-tools && \
     dnf clean all
 
 # make sure required services are enabled
