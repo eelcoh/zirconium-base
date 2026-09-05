@@ -5,8 +5,12 @@ FROM ghcr.io/zirconium-dev/zirconium:latest
 RUN curl -fsSL https://mise.jdx.dev/rpm/mise.repo -o /etc/yum.repos.d/mise.repo && \
     dnf -y install zsh atuin zoxide \
     virt-manager qemu-kvm libvirt \
-    podman-compose \
-    sysprof traceroute htop \
+    virt-viewer qemu-img qemu-char-spice qemu-device-usb-redirect \
+    podman-compose podman-tui \
+    qemu-user-static-aarch64 qemu-user-static-arm \
+    sysprof traceroute htop iotop numactl \
+    bpftrace bpftop bcc-tools trace-cmd \
+    flatpak-builder genisoimage udica ydotool \
     ptyxis mise httpie gh \
     android-tools && \
     dnf clean all

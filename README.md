@@ -63,8 +63,24 @@ The cheap middle path before real `docker-ce`: Fedora's own `docker-cli` and
 ### bluefin-dx comparison
 
 Checked against [bluefin](https://github.com/ublue-os/bluefin)'s
-`build_files/dx/00-dx.sh` and `system_files/dx/`. Not adopted yet, in rough
-priority order:
+`build_files/dx/00-dx.sh` and `system_files/dx/`.
+
+Adopted, with three deviations from bluefin's list:
+
+- Cross-arch builds use `qemu-user-static-aarch64` and `qemu-user-static-arm`
+  rather than the `qemu-user-static` metapackage, which drags in all 18
+  architectures — 27 MiB against ~165 MiB for the same capability. **Not**
+  `qemu-user-binfmt`: it registers the *dynamic* interpreters
+  (`/usr/lib/binfmt.d/qemu-aarch64-dynamic.conf`), which cannot resolve their
+  libraries inside a foreign-arch container rootfs. The static per-arch packages
+  ship their own `-static.conf` and self-register, so nothing else is needed for
+  `podman build --platform linux/arm64` to work.
+- `bcc-tools` rather than `bcc` — the tools under `/usr/share/bcc/tools` are the
+  point; the `bcc` library comes along as a dependency.
+- No `p7zip` / `p7zip-plugins` — the base already ships `7zip`, which dnf
+  resolves those names onto.
+
+Still outstanding, in priority order:
 
 - **libvirt's `/var` directories.** The libvirt RPMs ship `/var/lib/libvirt/*`
   and `/var/log/libvirt` as packaged directories, but bootc seeds `/var` from
@@ -74,16 +90,11 @@ priority order:
   for the SELinux labels. This image installs libvirt, so it has the same gap.
 - `systemctl enable podman.socket` — the Docker-compatible API that
   testcontainers, Act and devcontainers expect.
-- `qemu-user-static` + `qemu-user-binfmt` — makes
-  `podman build --platform linux/arm64` work locally.
-- Profiling: `bpftrace`, `bpftop`, `bcc`, `trace-cmd`, `iotop`, `numactl`.
-- Containers/VMs: `podman-tui`, `virt-viewer`, `qemu-img`, `qemu-char-spice`,
-  `qemu-device-usb-redirect`.
-- Misc: `flatpak-builder`, `genisoimage`, `p7zip`, `udica`, `ydotool`.
 
 Deliberately not wanted: cockpit (7 packages, web admin UI), `incus`/`lxc`,
 `rocm-*` (AMD compute), VS Code from the Microsoft repo, `virt-v2v`, `tiptop`,
-`nicstat`, `osbuild-selinux`.
+`nicstat`, `osbuild-selinux`, `podman-machine` (podman in a VM — pointless on
+native Linux).
 
 ### Android
 
