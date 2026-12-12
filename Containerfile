@@ -8,10 +8,10 @@ RUN curl -fsSL https://mise.jdx.dev/rpm/mise.repo -o /etc/yum.repos.d/mise.repo 
     virt-viewer qemu-img qemu-char-spice qemu-device-usb-redirect \
     podman-compose podman-tui \
     qemu-user-static-aarch64 qemu-user-static-arm \
-    sysprof traceroute htop iotop numactl \
-    bpftrace bpftop bcc-tools trace-cmd \
+    sysprof traceroute tcpdump mtr htop iotop numactl \
+    bpftrace bpftop bcc-tools trace-cmd strace perf \
     flatpak-builder genisoimage udica ydotool \
-    ptyxis mise httpie gh \
+    ptyxis mise httpie gh make git-lfs \
     android-tools && \
     dnf clean all
 
