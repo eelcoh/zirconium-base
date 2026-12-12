@@ -27,6 +27,15 @@ and some perl.
 `qemu-kvm` and `libvirt` resolve to 0 bytes themselves — they are metapackages —
 but they pull the real payload that `virt-manager` needs, so they stay.
 
+### Put back what zirconium excludes or never pulls in
+
+Zirconium installs `@standard` but its build-time `dnf.conf` excludes, among
+others, `traceroute`, `tcpdump`, `mtr` and `plocate`. The first three are
+re-added here as basic network diagnostics; `plocate` is left out. `strace`
+and `perf` complete the tracing set next to bpftrace/bcc-tools/trace-cmd.
+`make` is added because the base ships `gcc`/`binutils` (for brew) but not
+`make`, and `git-lfs` because the base only has `git-core`.
+
 ### `systemctl enable sshd` is deliberate
 
 The base ships `/usr/lib/systemd/system-preset/01-zirconium.preset` containing
