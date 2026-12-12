@@ -1,0 +1,17 @@
+[Unit]
+Description=Relabel libvirt directories in /var for SELinux
+Documentation=https://github.com/eelcoh/zirconium-base#libvirts-var-directories
+# /var survives image switches and may hold directories created before this
+# image's policy or tmpfiles rules applied; restorecon only touches mislabels.
+ConditionPathIsDirectory=/var/lib/libvirt
+After=local-fs.target systemd-tmpfiles-setup.service
+Before=libvirtd.service virtqemud.service virtnetworkd.service virtstoraged.service virtsecretd.service
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/sbin/restorecon -R /var/lib/libvirt /var/log/libvirt /var/cache/libvirt
+ExecStart=-/usr/sbin/restorecon -R /var/lib/swtpm-localca /var/log/swtpm
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

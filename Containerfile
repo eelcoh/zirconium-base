@@ -15,9 +15,15 @@ RUN curl -fsSL https://mise.jdx.dev/rpm/mise.repo -o /etc/yum.repos.d/mise.repo 
     android-tools && \
     dnf clean all
 
+# libvirt's /var directories for machines that `bootc switch` to this image
+# (see README, "libvirt's /var directories")
+COPY files/ /
+
 # make sure required services are enabled
 RUN systemctl enable sshd
 RUN systemctl enable libvirtd
+RUN systemctl enable libvirt-relabel.service
+
 # rootless Docker-API socket for every user (see README)
 RUN systemctl --global enable podman.socket
 
