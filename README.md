@@ -106,10 +106,21 @@ bundles a JDK and manages the SDK) or via `mise` for the JDK plus a manual
 
 Two things to know:
 
-- **USB device access needs udev rules that no Fedora package ships.** Without
-  them `adb devices` reports `no permissions` for a physical device. Rules
-  belong in the image (`/usr/lib/udev/rules.d/`) since `/usr` is immutable;
-  they are keyed on USB vendor ID, so the list depends on the hardware.
+- **USB device access is handled by systemd, not by extra rules.** Since
+  systemd 258 (backported to Fedora 42's 257.5-6), the stock
+  `70-uaccess.rules` tags any USB interface with the adb or fastboot class
+  triplet (`ff/42/01`, `ff/42/03`, `dc/02/01`) as `ID_DEBUG_APPLIANCE=android`
+  and grants it `uaccess`. That matches by protocol, not by vendor ID, so
+  every phone in adb or fastboot mode works without a hardware list and
+  without a `plugdev` group. The `Containerfile` greps for the rule so a base
+  that drops it fails the build. Two limits: `uaccess` grants the ACL to the
+  user of the *active local seat session*, so `adb` over SSH works only while
+  that same user is logged in at the console; and vendor
+  flashing modes that are not adb/fastboot (Samsung Odin/Heimdall, Qualcomm
+  EDL, MediaTek BROM) are not covered. Those would need vendor-ID rules in
+  `/usr/lib/udev/rules.d/`, since `/usr` is immutable. Check a device with
+  `udevadm info /dev/bus/usb/BBB/DDD | grep DEBUG_APPLIANCE` and
+  `getfacl /dev/bus/usb/BBB/DDD`.
 - **Android Studio's platform-tools ships its own `adb`.** Two versions fight
   over port 5037 (`adb server version doesn't match`). Keep `PATH` consistently
   preferring one.

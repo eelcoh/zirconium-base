@@ -19,5 +19,10 @@ RUN curl -fsSL https://mise.jdx.dev/rpm/mise.repo -o /etc/yum.repos.d/mise.repo 
 RUN systemctl enable sshd
 RUN systemctl enable libvirtd
 
+# Android adb/fastboot USB access comes from systemd's own 70-uaccess.rules
+# (systemd >= 258), not from a vendor-ID rules file. Fail the build if the
+# base ever stops shipping it, rather than finding out from `no permissions`.
+RUN grep -q 'ff4201' /usr/lib/udev/rules.d/70-uaccess.rules
+
 # final image check
 RUN bootc container lint
