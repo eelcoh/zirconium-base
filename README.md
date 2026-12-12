@@ -60,6 +60,20 @@ The cheap middle path before real `docker-ce`: Fedora's own `docker-cli` and
 `/usr/bin/docker` shim. Install `podman-docker` **or** `docker-cli`, never both
 — they both own `/usr/bin/docker`.
 
+### `podman.socket` is enabled per user, not system-wide
+
+`systemctl --global enable podman.socket` turns on the **user** socket for every
+account, at `$XDG_RUNTIME_DIR/podman/podman.sock`. That is the Docker-compatible
+API testcontainers, Act and devcontainers expect, and it stays rootless. The
+system socket (`/run/podman/podman.sock`) is left off: using it needs root, the
+same root-equivalence problem as the `docker` group above.
+
+Tools still look for `/var/run/docker.sock` by default, so point them at it:
+
+```
+export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock
+```
+
 ### bluefin-dx comparison
 
 Checked against [bluefin](https://github.com/ublue-os/bluefin)'s
@@ -79,11 +93,6 @@ Adopted, with three deviations from bluefin's list:
   point; the `bcc` library comes along as a dependency.
 - No `p7zip` / `p7zip-plugins` — the base already ships `7zip`, which dnf
   resolves those names onto.
-
-Still outstanding, in priority order:
-
-- `systemctl enable podman.socket` — the Docker-compatible API that
-  testcontainers, Act and devcontainers expect.
 
 ### libvirt's `/var` directories
 
@@ -120,10 +129,21 @@ bundles a JDK and manages the SDK) or via `mise` for the JDK plus a manual
 
 Two things to know:
 
-- **USB device access needs udev rules that no Fedora package ships.** Without
-  them `adb devices` reports `no permissions` for a physical device. Rules
-  belong in the image (`/usr/lib/udev/rules.d/`) since `/usr` is immutable;
-  they are keyed on USB vendor ID, so the list depends on the hardware.
+- **USB device access is handled by systemd, not by extra rules.** Since
+  systemd 258 (backported to Fedora 42's 257.5-6), the stock
+  `70-uaccess.rules` tags any USB interface with the adb or fastboot class
+  triplet (`ff/42/01`, `ff/42/03`, `dc/02/01`) as `ID_DEBUG_APPLIANCE=android`
+  and grants it `uaccess`. That matches by protocol, not by vendor ID, so
+  every phone in adb or fastboot mode works without a hardware list and
+  without a `plugdev` group. The `Containerfile` greps for the rule so a base
+  that drops it fails the build. Two limits: `uaccess` grants the ACL to the
+  user of the *active local seat session*, so `adb` over SSH works only while
+  that same user is logged in at the console; and vendor
+  flashing modes that are not adb/fastboot (Samsung Odin/Heimdall, Qualcomm
+  EDL, MediaTek BROM) are not covered. Those would need vendor-ID rules in
+  `/usr/lib/udev/rules.d/`, since `/usr` is immutable. Check a device with
+  `udevadm info /dev/bus/usb/BBB/DDD | grep DEBUG_APPLIANCE` and
+  `getfacl /dev/bus/usb/BBB/DDD`.
 - **Android Studio's platform-tools ships its own `adb`.** Two versions fight
   over port 5037 (`adb server version doesn't match`). Keep `PATH` consistently
   preferring one.
