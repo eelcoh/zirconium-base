@@ -82,14 +82,28 @@ Adopted, with three deviations from bluefin's list:
 
 Still outstanding, in priority order:
 
-- **libvirt's `/var` directories.** The libvirt RPMs ship `/var/lib/libvirt/*`
-  and `/var/log/libvirt` as packaged directories, but bootc seeds `/var` from
-  the image only at install time — a machine that `bootc switch`es to a new
-  image never gets them. bluefin works around it with a tmpfiles.d entry for
-  `/var/log/libvirt` plus a oneshot unit running `restorecon -R` over both trees
-  for the SELinux labels. This image installs libvirt, so it has the same gap.
 - `systemctl enable podman.socket` — the Docker-compatible API that
   testcontainers, Act and devcontainers expect.
+
+### libvirt's `/var` directories
+
+The libvirt and swtpm RPMs ship `/var/lib/libvirt/*`, `/var/log/libvirt`,
+`/var/cache/libvirt` and `/var/lib/swtpm-localca` as packaged directories, but
+bootc seeds `/var` from the image only at install time. A machine that
+`bootc switch`es to this image never gets them.
+
+`files/usr/lib/tmpfiles.d/zirconium-base-libvirt.conf` recreates them with the
+owners and modes from libvirt's own spec file (daemon-common, network, secret
+and qemu driver), plus `/var/lib/swtpm-localca`, without which TPM-enabled VMs
+fail to start ([bluefin#4916](https://github.com/ublue-os/bluefin/issues/4916)).
+`libvirt-relabel.service` runs `restorecon -R` over those trees on boot,
+before the libvirt daemons, for anything that predates the rules.
+
+This follows bluefin's `libvirt-workaround.service` and
+`libvirt-workaround.conf`, but bluefin's tmpfiles entry only covers
+`/var/log/libvirt`; here the full set is listed so `virtqemud` never has to
+create its state directories with the wrong owner. lxc and libxl directories
+are left to their daemons.
 
 Deliberately not wanted: cockpit (7 packages, web admin UI), `incus`/`lxc`,
 `rocm-*` (AMD compute), VS Code from the Microsoft repo, `virt-v2v`, `tiptop`,
