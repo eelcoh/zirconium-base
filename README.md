@@ -60,6 +60,20 @@ The cheap middle path before real `docker-ce`: Fedora's own `docker-cli` and
 `/usr/bin/docker` shim. Install `podman-docker` **or** `docker-cli`, never both
 — they both own `/usr/bin/docker`.
 
+### `podman.socket` is enabled per user, not system-wide
+
+`systemctl --global enable podman.socket` turns on the **user** socket for every
+account, at `$XDG_RUNTIME_DIR/podman/podman.sock`. That is the Docker-compatible
+API testcontainers, Act and devcontainers expect, and it stays rootless. The
+system socket (`/run/podman/podman.sock`) is left off: using it needs root, the
+same root-equivalence problem as the `docker` group above.
+
+Tools still look for `/var/run/docker.sock` by default, so point them at it:
+
+```
+export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock
+```
+
 ### bluefin-dx comparison
 
 Checked against [bluefin](https://github.com/ublue-os/bluefin)'s
@@ -88,8 +102,6 @@ Still outstanding, in priority order:
   image never gets them. bluefin works around it with a tmpfiles.d entry for
   `/var/log/libvirt` plus a oneshot unit running `restorecon -R` over both trees
   for the SELinux labels. This image installs libvirt, so it has the same gap.
-- `systemctl enable podman.socket` — the Docker-compatible API that
-  testcontainers, Act and devcontainers expect.
 
 Deliberately not wanted: cockpit (7 packages, web admin UI), `incus`/`lxc`,
 `rocm-*` (AMD compute), VS Code from the Microsoft repo, `virt-v2v`, `tiptop`,

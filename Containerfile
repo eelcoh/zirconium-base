@@ -18,6 +18,8 @@ RUN curl -fsSL https://mise.jdx.dev/rpm/mise.repo -o /etc/yum.repos.d/mise.repo 
 # make sure required services are enabled
 RUN systemctl enable sshd
 RUN systemctl enable libvirtd
+# rootless Docker-API socket for every user (see README)
+RUN systemctl --global enable podman.socket
 
 # final image check
 RUN bootc container lint
