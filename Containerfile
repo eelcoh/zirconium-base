@@ -21,5 +21,10 @@ RUN systemctl enable libvirtd
 # rootless Docker-API socket for every user (see README)
 RUN systemctl --global enable podman.socket
 
+# Android adb/fastboot USB access comes from systemd's own 70-uaccess.rules
+# (systemd >= 258), not from a vendor-ID rules file. Fail the build if the
+# base ever stops shipping it, rather than finding out from `no permissions`.
+RUN grep -q 'ff4201' /usr/lib/udev/rules.d/70-uaccess.rules
+
 # final image check
 RUN bootc container lint
